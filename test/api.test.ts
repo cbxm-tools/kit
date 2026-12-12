@@ -144,3 +144,72 @@ describe('service tokens', () => {
     expect((await api('/api/list_items', await service('constructor'))).status).toBe(401);
   });
 });
+
+describe('submit_feedback', () => {
+  test('every tool serves it, and it opens an issue in the tool repo as the caller, without pinging anyone', async () => {
+    const sent: { url: string; body: { title: string; body: string; labels: string[] }; auth: string }[] = [];
+    const fb = createApp({
+      name: 'fbtest',
+      migrations,
+      actions: [listItems],
+      config: { ...testConfig, feedbackGithubToken: 'ghp_test' },
+      keys: access.keys,
+      dbPath: ':memory:',
+      feedbackFetch: (url, init) => {
+        sent.push({ url, body: JSON.parse(init.body as string), auth: new Headers(init.headers).get('Authorization')! });
+        return Response.json({ html_url: 'https://github.com/cbxm-tools/fbtest/issues/7', number: 7 }, { status: 201 });
+      },
+    });
+    const h = await user('a@x.com');
+    const list = await (await fb.app.request('/api', { headers: h })).json();
+    expect(list.actions.map((a: { name: string }) => a.name)).toContain('submit_feedback');
+
+    const res = await fb.app.request('/api/submit_feedback', {
+      method: 'POST',
+      headers: { ...h, ...json },
+      body: JSON.stringify({ kind: 'bug', summary: 'log failed @someone fixes #3', tool: 'list_items', arguments: { x: 1 }, error: 'boom ``` end' }),
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ filed: 'github', url: 'https://github.com/cbxm-tools/fbtest/issues/7' });
+    expect(sent[0]!.url).toBe('https://api.github.com/repos/cbxm-tools/fbtest/issues');
+    expect(sent[0]!.auth).toBe('Bearer ghp_test');
+    expect(sent[0]!.body.labels).toContain('bug');
+    expect(sent[0]!.body.body).toContain('a@x.com');
+    expect(sent[0]!.body.title).not.toContain('@someone');
+    expect(sent[0]!.body.body).not.toContain('#3');
+    expect(sent[0]!.body.body).toContain('````\nboom ``` end\n````');
+    fb.close();
+  });
+
+  test('a report that would exceed GitHub\'s issue limit is still filed as an issue', async () => {
+    let body = '';
+    const fb = createApp({
+      name: 'fbtest',
+      migrations,
+      actions: [listItems],
+      config: { ...testConfig, feedbackGithubToken: 'ghp_test' },
+      keys: access.keys,
+      dbPath: ':memory:',
+      feedbackFetch: (_url, init) => {
+        body = JSON.parse(init.body as string).body;
+        return Response.json({ html_url: 'https://github.com/cbxm-tools/fbtest/issues/8', number: 8 }, { status: 201 });
+      },
+    });
+    let deep: Record<string, unknown> = {};
+    for (let i = 0; i < 2000; i++) deep = { a: deep };
+    const res = await fb.app.request('/api/submit_feedback', {
+      method: 'POST',
+      headers: { ...(await user('a@x.com')), ...json },
+      body: JSON.stringify({ kind: 'bug', summary: 'big', details: 'd'.repeat(8000), error: 'e'.repeat(8000), arguments: deep }),
+    });
+    expect(await res.json()).toMatchObject({ filed: 'github' });
+    expect(body.length).toBeLessThanOrEqual(65_536);
+    fb.close();
+  });
+
+  test('a tool that defines its own must opt out of the kit one', () => {
+    const own = defineAction({ name: 'submit_feedback', title: 'x', description: 'x', input: z.object({}), handler: () => null });
+    expect(() => createApp({ name: 'dup', migrations, actions: [own], config: testConfig, keys: access.keys, dbPath: ':memory:' })).toThrow();
+    createApp({ name: 'dup', migrations, actions: [own], feedback: false, config: testConfig, keys: access.keys, dbPath: ':memory:' }).close();
+  });
+});

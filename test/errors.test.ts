@@ -57,4 +57,4 @@ test('a reported error carries no request body, cookie, client IP or identity he
   for (const secret of ['my private note', '203.0.113.7', '203.0.113.8', 'secret-cookie', 'secret-query', 'a@x.com', 'cf-access-jwt-assertion']) {
     expect(sent.toLowerCase()).not.toContain(secret.toLowerCase());
   }
-});
+}, 20_000); // cold Sentry init, key generation and a 2s flush add up to more than the 5s default on a busy host

@@ -14,6 +14,8 @@ export interface AppConfig {
   internalSecret?: string;
   /** Base URL of another tool's internal API, `{slug}` replaced (`TOOL_INTERNAL_API_URL`). */
   internalUrlTemplate?: string;
+  /** Token that opens GitHub issues for `submit_feedback` (`FEEDBACK_GITHUB_TOKEN`); unset, feedback goes to GlitchTip. */
+  feedbackGithubToken?: string;
 }
 
 type Env = Record<string, string | undefined>;
@@ -70,5 +72,6 @@ export function configFromEnv(env: Env): AppConfig {
     sentryDsn: env.SENTRY_DSN?.trim() || undefined,
     internalSecret: internalSecretFromEnv(env),
     internalUrlTemplate: env.TOOL_INTERNAL_API_URL?.trim() || undefined,
+    feedbackGithubToken: env.FEEDBACK_GITHUB_TOKEN?.trim() || undefined,
   };
 }
