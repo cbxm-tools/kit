@@ -1,0 +1,44 @@
+# Deployed on lynx from ~/apps/cbxm-tools/__NAME__ (a checkout of this repo). Next to it, in
+# ~/apps/cbxm-tools, sit the .env every tool reads and data/<tool>. The container name is what
+# other tools and the launcher reach it by (http://cbxm-tools-__NAME__:3000, internal API on 3001).
+name: cbxm-tools-__NAME__
+
+services:
+  __NAME__:
+    build:
+      context: .
+      provenance: false
+      sbom: false
+    container_name: cbxm-tools-__NAME__
+    restart: unless-stopped
+    env_file: ../.env
+    networks:
+      - traefik-network
+    healthcheck:
+      test: ["CMD", "bun", "-e", "process.exit((await fetch('http://localhost:3000/healthz')).ok ? 0 : 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    volumes:
+      - type: bind
+        source: ../data/__NAME__
+        target: /data
+        bind:
+          create_host_path: false
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.cbxm-tools-__NAME__.entrypoints=web
+      - traefik.http.routers.cbxm-tools-__NAME__.rule=Host(`__HOST__`)
+      - traefik.http.services.cbxm-tools-__NAME__.loadbalancer.server.port=3000
+
+networks:
+  traefik-network:
+    external: true

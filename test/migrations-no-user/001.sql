@@ -1,0 +1,1 @@
+CREATE TABLE loose (id INTEGER PRIMARY KEY, body TEXT);

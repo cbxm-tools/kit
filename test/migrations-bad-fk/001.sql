@@ -1,0 +1,6 @@
+CREATE TABLE parents (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id));
+CREATE TABLE children (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  parent_id INTEGER NOT NULL REFERENCES parents(id)
+);

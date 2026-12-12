@@ -1,0 +1,33 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "jsx": "react-jsx",
+    "jsxImportSource": "hono/jsx",
+    "types": [
+      "bun"
+    ],
+    "paths": {
+      "@cbxm-tools/kit": [
+        "./src/index.ts"
+      ],
+      "@cbxm-tools/kit/testing": [
+        "./src/testing.ts"
+      ],
+      "@cbxm-tools/kit/ui": [
+        "./src/ui/index.ts"
+      ]
+    }
+  },
+  "include": [
+    "src",
+    "test",
+    "bin",
+    "template"
+  ]
+}
