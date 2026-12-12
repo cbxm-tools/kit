@@ -9,10 +9,12 @@ Tools depend on `github:cbxm-tools/kit#vX.Y.Z`. To release: bump `version` in `p
 ## New tool
 
 ```sh
-bunx github:cbxm-tools/kit <name> ["Title"] [--host <hostname>]
+bunx github:cbxm-tools/kit <name> ["Title"] [--host <hostname>] [--android]
 ```
 
 writes `./<name>` from `template/` (a whole repo: Dockerfile, compose.yml, CLAUDE.md, a starter action and migration) pinned to this kit version. Graduating it into cbxm.tools is in the launcher repo's `docs/RUNBOOK.md`.
+
+`--android` also gives the tool a native app in `android/` (server at the repo root, app beside it, like cbxm-tools/todo). It clones the private `cbxm-tools/android-kit` over SSH (clear error without access; nothing is written then), runs its tool mode with package `io.cbxm.<name>` and the title as app name, points the app at `https://<name>.cbxm.tools`, adds `android` and `.github` to `.dockerignore` (app changes never rebuild the server image) and writes `.github/workflows/android-release.yml` (path-filtered to `android/`, version code = live `latest.json` + 1). Nothing is registered: the command prints the explicit steps (`android/scripts/register-app.sh` for Firebase, cbxm.io App Links and the Access redirect; `setup-release-secrets.sh <owner/repo>` for the GitHub secrets; `R2_ACCESS_KEY_ID` must be the 32-character S3 Access Key ID). Everything account-specific lives in android-kit, never here. Standalone apps without a server use android-kit's `new-app.sh` directly.
 
 ## Kit conventions
 
