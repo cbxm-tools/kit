@@ -45,11 +45,11 @@ const hostname = host ?? `${name}.cbxm.tools`;
 const dest = resolve(dirArg ?? name);
 if (existsSync(dest) && readdirSync(dest).length > 0) fail(`${dest} already exists and is not empty`);
 
+if (android && name.includes('-')) fail('--android: the name cannot contain hyphens (the app slug is the package\'s last segment, io.cbxm.<name>)');
+if (android && !/^[A-Za-z][A-Za-z0-9 ]*$/.test(title)) fail(`--android: the title "${title}" must be letters, digits and spaces, starting with a letter`);
+const androidPackage = `io.cbxm.${name}`;
 // The Android template is a private repo: fetch it before writing anything, so no access fails early.
 const androidDir = android ? fetchAndroidKit() : undefined;
-// The app's package is io.cbxm.<name> with hyphens dropped; its name is the title.
-const androidPackage = `io.cbxm.${name.replaceAll('-', '')}`;
-if (android && !/^[A-Za-z][A-Za-z0-9 ]*$/.test(title)) fail(`--android: the title "${title}" must be letters, digits and spaces, starting with a letter`);
 
 cpSync(join(kitRoot, 'template'), dest, { recursive: true });
 renameSync(join(dest, 'gitignore'), join(dest, '.gitignore'));
