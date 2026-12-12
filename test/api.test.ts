@@ -181,6 +181,32 @@ describe('submit_feedback', () => {
     fb.close();
   });
 
+  test('a report that would exceed GitHub\'s issue limit is still filed as an issue', async () => {
+    let body = '';
+    const fb = createApp({
+      name: 'fbtest',
+      migrations,
+      actions: [listItems],
+      config: { ...testConfig, feedbackGithubToken: 'ghp_test' },
+      keys: access.keys,
+      dbPath: ':memory:',
+      feedbackFetch: (_url, init) => {
+        body = JSON.parse(init.body as string).body;
+        return Response.json({ html_url: 'https://github.com/cbxm-tools/fbtest/issues/8', number: 8 }, { status: 201 });
+      },
+    });
+    let deep: Record<string, unknown> = {};
+    for (let i = 0; i < 2000; i++) deep = { a: deep };
+    const res = await fb.app.request('/api/submit_feedback', {
+      method: 'POST',
+      headers: { ...(await user('a@x.com')), ...json },
+      body: JSON.stringify({ kind: 'bug', summary: 'big', details: 'd'.repeat(8000), error: 'e'.repeat(8000), arguments: deep }),
+    });
+    expect(await res.json()).toMatchObject({ filed: 'github' });
+    expect(body.length).toBeLessThanOrEqual(65_536);
+    fb.close();
+  });
+
   test('a tool that defines its own must opt out of the kit one', () => {
     const own = defineAction({ name: 'submit_feedback', title: 'x', description: 'x', input: z.object({}), handler: () => null });
     expect(() => createApp({ name: 'dup', migrations, actions: [own], config: testConfig, keys: access.keys, dbPath: ':memory:' })).toThrow();
