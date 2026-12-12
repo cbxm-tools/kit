@@ -21,13 +21,22 @@ const listItems = defineAction({
   handler: ({ db }) => db.list<{ name: string }>('items', { columns: ['name'] }).map((r) => r.name),
 });
 
+const whoami = defineAction({
+  name: 'whoami',
+  title: 'Who am I',
+  description: 'Says whether the caller is a service token.',
+  input: z.object({}),
+  readOnly: true,
+  handler: ({ user }) => ({ service: user.service === true }),
+});
+
 let access: TestAccess;
 let kit: Kit;
 
 beforeAll(async () => {
   access = await createTestAccess();
   const config = { ...testConfig, auth: { ...testConfig.auth, serviceTokens: { 'cbxm-app.access': 'caden@x.com' } } } as typeof testConfig;
-  kit = createApp({ name: 'test', migrations, actions: [addItem, listItems], config, keys: access.keys, dbPath: ':memory:' });
+  kit = createApp({ name: 'test', migrations, actions: [addItem, listItems, whoami], config, keys: access.keys, dbPath: ':memory:' });
 });
 
 const json = { 'Content-Type': 'application/json' };
@@ -118,6 +127,11 @@ describe('service tokens', () => {
     await api('/api/add_item', svc, { name: 'via-service' });
     expect(await (await api('/api/list_items', caden)).json()).toContain('via-service');
     expect(await (await api('/api/list_items', await user('b@x.com'))).json()).not.toContain('via-service');
+  });
+
+  test('actions can tell a service token from the login of the user it acts as', async () => {
+    expect(await (await api('/api/whoami', await service('cbxm-app.access'))).json()).toEqual({ service: true });
+    expect(await (await api('/api/whoami', await user('caden@x.com'))).json()).toEqual({ service: false });
   });
 
   test('an unmapped token is refused', async () => {

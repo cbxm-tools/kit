@@ -10,6 +10,8 @@ export const ACCESS_JWT_HEADER = 'Cf-Access-Jwt-Assertion';
 export interface Identity {
   email: string;
   sub: string | null;
+  /** True for an Access service token (a script or app acting as the user it is mapped to), never for a human login. */
+  service?: true;
 }
 
 /** Resolves a request to an identity, or null to refuse it with 401. */
@@ -53,7 +55,7 @@ export function accessAuthenticator(
       }
       const clientId = payload.common_name;
       if (typeof clientId !== 'string' || !Object.hasOwn(config.serviceTokens, clientId)) return null;
-      return { email: config.serviceTokens[clientId]!, sub: null };
+      return { email: config.serviceTokens[clientId]!, sub: null, service: true };
     } catch (err) {
       if (isKeySetFailure(err)) throw new AccessKeysUnavailableError(err);
       return null;
@@ -87,7 +89,7 @@ export function requireUser(authenticate: Authenticator, users: UserStore): Midd
   return async (c, next) => {
     const identity = await authenticate(c.req.raw);
     if (!identity) return c.json({ error: 'unauthorized' }, 401);
-    c.set('user', users.upsert(identity));
+    c.set('user', identity.service ? { ...users.upsert(identity), service: true } : users.upsert(identity));
     await next();
   };
 }
