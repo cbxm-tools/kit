@@ -15,6 +15,7 @@ import type { Context } from 'hono';
 import { initErrorReporting, reportError } from './errors.ts';
 import { authInfoFor, createMcp, type McpToolSource } from './mcp.ts';
 import { mountPwa } from './pwa.ts';
+import { createFeedbackFiler, feedbackAction, FEEDBACK_ACTION, type FeedbackOptions, type FileFeedback } from './feedback.ts';
 import type { KitEnv, User } from './types.ts';
 
 export interface KitOptions {
@@ -40,6 +41,14 @@ export interface KitOptions {
   keys?: JWTVerifyGetKey;
   /** SQLite path in place of `<DATA_DIR>/<name>.sqlite` (tests). */
   dbPath?: string;
+  /**
+   * The built-in `submit_feedback` action, served like the tool's own actions.
+   * Issues go to `repo` (default `cbxm-tools/<name>`). `false` leaves it out,
+   * for a tool that defines its own (the launcher routes to the right tool).
+   */
+  feedback?: FeedbackOptions | false;
+  /** Replaces the network for GitHub feedback issues (tests). */
+  feedbackFetch?: (url: string, init: RequestInit) => Response | Promise<Response>;
   /** Replaces the network for `callTool` (tests). */
   internalFetch?: (url: string, init: RequestInit) => Response | Promise<Response>;
 }
@@ -55,6 +64,8 @@ export interface Kit {
   internal: Hono<KitEnv>;
   /** Runs another tool's action for a user, over that tool's internal API. */
   callTool: CallTool;
+  /** Files a feedback report the way `submit_feedback` does; `repo` and `tool` override where it goes and what it names. */
+  fileFeedback: FileFeedback;
   /** For background work outside a request (schedulers): every user, and a user's scoped db. */
   system: { users(): User[]; db(user: User): UserDb };
   close(): void;
@@ -71,7 +82,16 @@ export function createApp(options: KitOptions): Kit {
   const db = openToolDb(options.dbPath ?? `${config.dataDir}/${options.name}.sqlite`, options.migrations);
   initErrorReporting(config.sentryDsn, options.name);
   const run = createRunner(db);
-  const actions = options.actions ?? [];
+  const fileFeedback = createFeedbackFiler(
+    options.name,
+    { githubToken: config.feedbackGithubToken, fetch: options.feedbackFetch },
+    options.feedback === false ? {} : options.feedback,
+  );
+  const own = options.actions ?? [];
+  if (options.feedback !== false && own.some((a) => a.name === FEEDBACK_ACTION)) {
+    throw new Error(`The kit provides ${FEEDBACK_ACTION}; pass feedback: false to define your own`);
+  }
+  const actions = options.feedback === false ? own : [...own, feedbackAction(fileFeedback)];
   const mcp = createMcp(options.name, actions, run, options.mcpTools);
 
   const app = new Hono<KitEnv>();
@@ -135,6 +155,7 @@ export function createApp(options: KitOptions): Kit {
     run,
     internal,
     callTool,
+    fileFeedback,
     system: { users: () => db.users.all(), db: (user) => db.forUser(user) },
     close: () => {
       void mcp.close();

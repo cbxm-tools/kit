@@ -9,3 +9,4 @@ export type { McpToolSource, McpToolSpec } from './mcp.ts';
 export { DEFAULT_INTERNAL_PORT, ToolCallError, type CallTool } from './internal.ts';
 export { reportError } from './errors.ts';
 export { iconSvg } from './pwa.ts';
+export { FEEDBACK_ACTION, FEEDBACK_DESCRIPTION, feedbackInput, type Feedback, type FeedbackOptions, type FeedbackReceipt, type FileFeedback } from './feedback.ts';

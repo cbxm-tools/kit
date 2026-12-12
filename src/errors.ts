@@ -42,6 +42,10 @@ export function initErrorReporting(dsn: string | undefined, tool: string): void 
   enabled = true;
 }
 
+export function reportingEnabled(): boolean {
+  return enabled;
+}
+
 /** Reports an error the kit caught on the caller's behalf. A no-op unless reporting is on. */
 export function reportError(err: unknown): void {
   if (enabled) Sentry.captureException(err);
