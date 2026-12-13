@@ -12,7 +12,7 @@ const kitRoot = join(import.meta.dir, '..');
 const ANDROID_NOTES = `
 ## Android app
 
-\`android/\` is the native app (Kotlin + Compose + Room), scaffolded from the private android-kit repo. See the android-app skill. It calls this tool's \`/api/<action>\`. The server image ignores \`android/\` (.dockerignore). \`.github/workflows/android-release.yml\` signs and publishes the APK to cbxm.io on pushes to main that touch \`android/\`.
+\`android/\` is the native app (Kotlin + Compose + Room), scaffolded from the private android-kit repo; release, R2 hosting and self-update are in \`android/CLAUDE.md\`. It calls this tool's \`/api/<action>\`. The server image ignores \`android/\` (.dockerignore). \`.github/workflows/android-release.yml\` signs and publishes the APK to cbxm.io on pushes to main that touch \`android/\`; every app is listed at https://cbxm.io/apps/.
 `;
 const RESERVED = new Set(['launcher', 'kit', 'www', 'api', 'mcp', 'admin', 'mail']);
 
@@ -88,7 +88,8 @@ nothing is registered yet. With the repo pushed to GitHub, do these by hand:
   1. cd android && ./scripts/register-app.sh   Firebase app + google-services.json (push), cbxm.io App Links entry, Access OAuth redirect (login); needs firebase-tools, cf, jq logged in
   2. ./scripts/setup-release-secrets.sh <owner>/${name}   release keystore + R2_* secrets as GitHub secrets
      R2_ACCESS_KEY_ID must be the 32-character S3 Access Key ID, not the Cloudflare API token id
-  3. ./scripts/dev.sh run   install on a device`;
+  3. first release: run the android-release workflow by hand with first_release=true (later pushes publish on their own)
+  4. ./scripts/dev.sh run   install on a device`;
 
 console.log(`
 created ${dest} (${title}, ${hostname}, kit ${kitSpec})
