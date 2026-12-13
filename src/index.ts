@@ -1,6 +1,18 @@
 export { createApp, type Kit, type KitOptions } from './app.ts';
-export { ActionError, defineAction, z, type Action, type ActionContext, type RunAction } from './actions.ts';
-export { ACCESS_JWT_HEADER, type Identity } from './auth.ts';
+export {
+  ActionError,
+  contentResultSchema,
+  defineAction,
+  imageContent,
+  mcpContentSchema,
+  z,
+  type Action,
+  type ActionContext,
+  type ContentResult,
+  type McpContent,
+  type RunAction,
+} from './actions.ts';
+export { ACCESS_JWT_HEADER, type ExtraAudience, type Identity } from './auth.ts';
 export { type UserDb } from './db.ts';
 export type { KitEnv, User } from './types.ts';
 export { authConfigFromEnv } from './config.ts';

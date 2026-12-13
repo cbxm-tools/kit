@@ -22,6 +22,7 @@ export function createApi(tool: string, actions: readonly Action<any, any>[], ru
         description: a.description,
         readOnly: a.readOnly ?? false,
         destructive: a.destructive ?? false,
+        content: a.content ?? false,
         input: z.toJSONSchema(a.input, { io: 'input', unrepresentable: 'any' }),
       })),
     }),

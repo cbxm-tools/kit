@@ -1,6 +1,6 @@
 {
   "name": "@cbxm-tools/kit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "The shared kit for cbxm.tools: Access auth, per-user SQLite, actions as web + MCP + JSON API, the notebook design system.",
