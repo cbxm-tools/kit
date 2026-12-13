@@ -1,10 +1,10 @@
 import { createMcpHandler, fromJsonSchema, McpServer, type AuthInfo, type CallToolResult, type JsonSchemaType } from '@modelcontextprotocol/server';
 import { ZodError } from 'zod';
-import { ActionError, type Action, type RunAction } from './actions.ts';
+import { ActionError, contentResultSchema, type Action, type McpContent, type RunAction } from './actions.ts';
 import { reportError } from './errors.ts';
 import type { User } from './types.ts';
 
-const SERVER_VERSION = '0.2.0';
+const SERVER_VERSION = '0.3.0';
 
 /** A tool the kit serves over MCP that is not one of the tool's own actions (the launcher's aggregate of every tool). */
 export interface McpToolSpec {
@@ -15,19 +15,24 @@ export interface McpToolSpec {
   inputSchema: Record<string, unknown>;
   readOnly?: boolean;
   destructive?: boolean;
-  call(args: unknown): Promise<{ text: string; isError?: boolean }>;
+  /** A JSON text result, or MCP content (text and images). */
+  call(args: unknown): Promise<{ text: string; isError?: boolean } | { content: McpContent[]; isError?: boolean }>;
 }
 
 /** Supplies extra MCP tools for one request, for the user it was authenticated as. `token` is that request's Access JWT ('' in dev mode), to pass on to a downstream tool unchanged. */
 export type McpToolSource = (ctx: { user: User; token: string }) => Promise<readonly McpToolSpec[]> | readonly McpToolSpec[];
 
-/** The `/mcp` handler: a stateless Streamable HTTP server whose tools are the tool's actions, run as the authenticated user. */
-export function createMcp(name: string, actions: readonly Action<any, any>[], run: RunAction, extraTools?: McpToolSource) {
+/**
+ * The `/mcp` handler: a stateless Streamable HTTP server whose tools are the
+ * tool's actions, run as the authenticated user. `instructions` is the
+ * server's description for the model.
+ */
+export function createMcp(name: string, actions: readonly Action<any, any>[], run: RunAction, extraTools?: McpToolSource, instructions?: string) {
   return createMcpHandler(
     async ({ authInfo }) => {
       const user = authInfo?.extra?.user as User | undefined;
       if (!user) throw new Error('MCP request reached the handler without an authenticated user');
-      const server = new McpServer({ name, version: SERVER_VERSION });
+      const server = new McpServer({ name, version: SERVER_VERSION }, instructions ? { instructions } : undefined);
       for (const action of actions) {
         server.registerTool(
           action.name,
@@ -45,6 +50,7 @@ export function createMcp(name: string, actions: readonly Action<any, any>[], ru
           async (args: unknown): Promise<CallToolResult> => {
             try {
               const result = await run(user, action, args);
+              if (action.content) return { content: contentResultSchema.parse(result).content };
               return { content: [{ type: 'text', text: JSON.stringify(result ?? null) }] };
             } catch (err) {
               return { isError: true, content: [{ type: 'text', text: errorText(err) }] };
@@ -67,8 +73,9 @@ export function createMcp(name: string, actions: readonly Action<any, any>[], ru
             },
           },
           async (args: unknown): Promise<CallToolResult> => {
-            const { text, isError } = await spec.call(args);
-            return { isError, content: [{ type: 'text', text }] };
+            const result = await spec.call(args);
+            if ('content' in result) return { isError: result.isError, content: result.content };
+            return { isError: result.isError, content: [{ type: 'text', text: result.text }] };
           },
         );
       }

@@ -6,7 +6,7 @@ import { ASSETS } from './ui/index.ts';
 import { ZodError } from 'zod';
 import { createApi } from './api.ts';
 import { createRunner, ActionError, type Action, type RunAction } from './actions.ts';
-import { ACCESS_JWT_HEADER, AccessKeysUnavailableError, createAuthenticator, requireUser } from './auth.ts';
+import { ACCESS_JWT_HEADER, AccessKeysUnavailableError, createAuthenticator, requireUser, type ExtraAudience } from './auth.ts';
 import { configFromEnv, type AppConfig } from './config.ts';
 import { API_PATH, csrf, MCP_PATH } from './csrf.ts';
 import { openToolDb, type UserDb } from './db.ts';
@@ -33,6 +33,23 @@ export interface KitOptions {
   actions?: readonly Action<any, any>[];
   /** More MCP tools than the actions: the launcher serves every tool's actions here. */
   mcpTools?: McpToolSource;
+  /** The MCP server's instructions: what the tool is for, in a sentence or two the model reads. */
+  instructions?: string;
+  /**
+   * Access applications other than the deployment's whose tokens this tool
+   * accepts, each optionally on some paths only: for a host with its own
+   * application in front of it (print). The deployment's `CF_ACCESS_AUD` is
+   * always accepted.
+   */
+  extraAudiences?: readonly ExtraAudience[];
+  /**
+   * Web routes that take a raw `application/octet-stream` body (uploads),
+   * matched exactly. Like `/api`, a request without `Sec-Fetch-Site` (not a
+   * browser) is accepted there; a cross-site browser request is still refused.
+   */
+  rawBodyPaths?: readonly string[];
+  /** Sources added to the CSP's `img-src` and `style-src` (e.g. `blob:`). Prefer none. */
+  csp?: { imgSrc?: readonly string[]; styleSrc?: readonly string[] };
   /** Defaults to `process.env`. */
   env?: Record<string, string | undefined>;
   /** Overrides what the environment says (tests). */
@@ -92,7 +109,7 @@ export function createApp(options: KitOptions): Kit {
     throw new Error(`The kit provides ${FEEDBACK_ACTION}; pass feedback: false to define your own`);
   }
   const actions = options.feedback === false ? own : [...own, feedbackAction(fileFeedback)];
-  const mcp = createMcp(options.name, actions, run, options.mcpTools);
+  const mcp = createMcp(options.name, actions, run, options.mcpTools, options.instructions);
 
   const app = new Hono<KitEnv>();
 
@@ -101,8 +118,8 @@ export function createApp(options: KitOptions): Kit {
       contentSecurityPolicy: {
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'"],
-        styleSrc: ["'self'"],
-        imgSrc: ["'self'", 'data:'],
+        styleSrc: ["'self'", ...(options.csp?.styleSrc ?? [])],
+        imgSrc: ["'self'", 'data:', ...(options.csp?.imgSrc ?? [])],
         fontSrc: ["'self'"],
         connectSrc: ["'self'"],
         objectSrc: ["'none'"],
@@ -136,8 +153,8 @@ export function createApp(options: KitOptions): Kit {
 
   mountPwa(app, { name: options.name, title: options.title ?? options.name });
 
-  app.use(csrf());
-  app.use(requireUser(createAuthenticator(config.auth, options.keys), db.users));
+  app.use(csrf({ rawBodyPaths: options.rawBodyPaths }));
+  app.use(requireUser(createAuthenticator(config.auth, options.keys, options.extraAudiences), db.users));
   app.all(MCP_PATH, (c) => mcp.fetch(c.req.raw, { authInfo: authInfoFor(c.get('user'), c.req.header(ACCESS_JWT_HEADER)) }));
   app.route(API_PATH, createApi(options.name, actions, run));
 
