@@ -89,14 +89,14 @@ export function createFeedbackFiler(toolName: string, sink: FeedbackSinkConfig, 
           body: JSON.stringify(payload),
           signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
         });
-      const labels = ['feedback', KIND_LABEL[report.kind]];
+      const labels = [...new Set(['feedback', KIND_LABEL[report.kind]])];
       try {
         let res = await github('issues', { title, body, labels });
         // A label the repository lacks fails the whole issue: create the labels and retry, then retry without them.
         if (res.status === 422 && (await res.clone().text()).includes('"Label"')) {
           for (const name of labels) await github('labels', { name }).catch(() => undefined);
           res = await github('issues', { title, body, labels });
-          if (!res.ok) res = await github('issues', { title, body });
+          if (res.status === 422) res = await github('issues', { title, body });
         }
         if (res.ok) {
           const issue = (await res.json().catch(() => null)) as { html_url: string; number: number } | null;

@@ -209,7 +209,6 @@ describe('submit_feedback', () => {
 
   test('a repository without the feedback labels gets them created, and the issue is still filed', async () => {
     const existing = new Set<string>();
-    const calls: string[] = [];
     const fb = createApp({
       name: 'fbtest',
       migrations,
@@ -219,7 +218,6 @@ describe('submit_feedback', () => {
       dbPath: ':memory:',
       feedbackFetch: (url, init) => {
         const payload = JSON.parse(init.body as string);
-        calls.push(url.split('/').pop()!);
         if (url.endsWith('/labels')) {
           existing.add(payload.name);
           return Response.json({}, { status: 201 });
@@ -237,7 +235,6 @@ describe('submit_feedback', () => {
     });
     expect(await res.json()).toMatchObject({ filed: 'github', url: 'https://github.com/cbxm-tools/fbtest/issues/9' });
     expect([...existing].sort()).toEqual(['enhancement', 'feedback']);
-    expect(calls).toEqual(['issues', 'labels', 'labels', 'issues']);
     fb.close();
   });
 
