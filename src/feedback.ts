@@ -76,8 +76,8 @@ export function createFeedbackFiler(toolName: string, sink: FeedbackSinkConfig, 
     const body = issueBody(tool, user.service ? `a service token acting as ${user.email}` : user.email, report);
 
     if (sink.githubToken) {
-      try {
-        const res = await doFetch(`https://api.github.com/repos/${repo}/issues`, {
+      const github = async (path: string, payload: unknown) =>
+        doFetch(`https://api.github.com/repos/${repo}/${path}`, {
           method: 'POST',
           headers: {
             Accept: 'application/vnd.github+json',
@@ -86,9 +86,18 @@ export function createFeedbackFiler(toolName: string, sink: FeedbackSinkConfig, 
             'User-Agent': 'cbxm-tools-kit',
             'X-GitHub-Api-Version': '2022-11-28',
           },
-          body: JSON.stringify({ title, body, labels: ['feedback', KIND_LABEL[report.kind]] }),
+          body: JSON.stringify(payload),
           signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
         });
+      const labels = ['feedback', KIND_LABEL[report.kind]];
+      try {
+        let res = await github('issues', { title, body, labels });
+        // A label the repository lacks fails the whole issue: create the labels and retry, then retry without them.
+        if (res.status === 422 && (await res.clone().text()).includes('"Label"')) {
+          for (const name of labels) await github('labels', { name }).catch(() => undefined);
+          res = await github('issues', { title, body, labels });
+          if (!res.ok) res = await github('issues', { title, body });
+        }
         if (res.ok) {
           const issue = (await res.json().catch(() => null)) as { html_url: string; number: number } | null;
           if (!issue) return { filed: 'github', message: `Filed as an issue in ${repo}.` };

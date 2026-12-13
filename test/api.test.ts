@@ -207,6 +207,40 @@ describe('submit_feedback', () => {
     fb.close();
   });
 
+  test('a repository without the feedback labels gets them created, and the issue is still filed', async () => {
+    const existing = new Set<string>();
+    const calls: string[] = [];
+    const fb = createApp({
+      name: 'fbtest',
+      migrations,
+      actions: [listItems],
+      config: { ...testConfig, feedbackGithubToken: 'ghp_test' },
+      keys: access.keys,
+      dbPath: ':memory:',
+      feedbackFetch: (url, init) => {
+        const payload = JSON.parse(init.body as string);
+        calls.push(url.split('/').pop()!);
+        if (url.endsWith('/labels')) {
+          existing.add(payload.name);
+          return Response.json({}, { status: 201 });
+        }
+        if ((payload.labels ?? []).some((l: string) => !existing.has(l))) {
+          return Response.json({ message: 'Validation Failed', errors: [{ value: 'feedback', resource: 'Label', field: 'name', code: 'invalid' }] }, { status: 422 });
+        }
+        return Response.json({ html_url: 'https://github.com/cbxm-tools/fbtest/issues/9', number: 9 }, { status: 201 });
+      },
+    });
+    const res = await fb.app.request('/api/submit_feedback', {
+      method: 'POST',
+      headers: { ...(await user('a@x.com')), ...json },
+      body: JSON.stringify({ kind: 'missing_capability', summary: 'wanted a thing' }),
+    });
+    expect(await res.json()).toMatchObject({ filed: 'github', url: 'https://github.com/cbxm-tools/fbtest/issues/9' });
+    expect([...existing].sort()).toEqual(['enhancement', 'feedback']);
+    expect(calls).toEqual(['issues', 'labels', 'labels', 'issues']);
+    fb.close();
+  });
+
   test('a tool that defines its own must opt out of the kit one', () => {
     const own = defineAction({ name: 'submit_feedback', title: 'x', description: 'x', input: z.object({}), handler: () => null });
     expect(() => createApp({ name: 'dup', migrations, actions: [own], config: testConfig, keys: access.keys, dbPath: ':memory:' })).toThrow();

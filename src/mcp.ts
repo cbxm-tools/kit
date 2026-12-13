@@ -4,7 +4,7 @@ import { ActionError, contentResultSchema, type Action, type McpContent, type Ru
 import { reportError } from './errors.ts';
 import type { User } from './types.ts';
 
-const SERVER_VERSION = '0.3.0';
+const SERVER_VERSION = '0.3.1';
 
 /** A tool the kit serves over MCP that is not one of the tool's own actions (the launcher's aggregate of every tool). */
 export interface McpToolSpec {
