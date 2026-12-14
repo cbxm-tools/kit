@@ -1082,8 +1082,7 @@ kbd,
   justify-content: space-between;
   gap: 12px;
 }
-.page.wide ~ .band-inner,
-.wide .band-inner {
+.band-inner.wide {
   max-width: 64rem;
 }
 .band h1 {
@@ -1415,7 +1414,7 @@ fieldset.choice-set {
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
 }
-.range-bar-outline {
+.range-bar.range-bar-outline {
   fill: none;
 }
 .range-ok {
@@ -1433,9 +1432,6 @@ fieldset.choice-set {
 .range-ink {
   fill: var(--text-2);
   stroke: var(--text-2);
-}
-.range-bar-outline.range-bar {
-  fill: none;
 }
 
 /* Annotated figure: a hand-drawn plate with numbered pins, and the same notes as real buttons. */

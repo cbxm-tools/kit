@@ -1,5 +1,7 @@
 import type { Child, FC, PropsWithChildren } from 'hono/jsx';
 import { assetUrl } from './assets.ts';
+import { AppearancePicker, type PaletteName } from './choices.tsx';
+import { Icon, IconAction, type Glyph } from './icons.tsx';
 
 type Cls = { class?: string };
 const cx = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join(' ');
@@ -10,7 +12,11 @@ export interface NavItem {
   current?: boolean;
 }
 
-/** Page frame: top bar (brand, tool name, theme toggle, user), optional tabs, content, toast host. */
+/**
+ * Page frame: top bar (brand, tool name, user, Appearance), optional band, optional tabs, content, toast host.
+ * `palette` is the app's default; the user's own choice (Appearance sheet) wins and can be reset.
+ * `band` is a <Band> shown as a continuous header field with the top bar.
+ */
 export const Shell: FC<
   PropsWithChildren<{
     title: string;
@@ -21,17 +27,21 @@ export const Shell: FC<
     nav?: NavItem[];
     wide?: boolean;
     homeHref?: string;
+    palette?: PaletteName;
+    band?: Child;
+    /** Set false to leave out the Appearance button and sheet (a tool that renders its own `<AppearancePicker />`). */
+    appearance?: boolean;
     /** Extra `<head>` content: the tool's own stylesheet and script, served by the tool. */
     head?: Child;
   }>
-> = ({ title, tool, toolHref = '/', user, nav, wide, homeHref = 'https://cbxm.tools', head, children }) => (
-  <html lang="en">
+> = ({ title, tool, toolHref = '/', user, nav, wide, homeHref = 'https://cbxm.tools', palette, band, appearance = true, head, children }) => (
+  <html lang="en" data-palette={palette} data-app-palette={palette}>
     <head>
       <meta charset="utf-8" />
-      <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+      <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
       <meta name="color-scheme" content="dark light" />
-      <meta name="theme-color" content="#f3eee4" media="(prefers-color-scheme: light)" />
-      <meta name="theme-color" content="#1b1916" media="(prefers-color-scheme: dark)" />
+      <meta name="theme-color" content="#f6f2ea" media="(prefers-color-scheme: light)" />
+      <meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)" />
       <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
       <link rel="icon" href="/icon.svg" type="image/svg+xml" />
       <title>{tool ? `${title} · ${tool} · cbxm.tools` : `${title} · cbxm.tools`}</title>
@@ -40,7 +50,7 @@ export const Shell: FC<
       {head}
     </head>
     <body>
-      <header class="topbar">
+      <header class={cx('topbar', band ? 'topbar-band' : undefined)}>
         <a class="brand" href={homeHref}>
           <span class="brand-mark"></span>
           cbxm.tools
@@ -55,15 +65,35 @@ export const Shell: FC<
         )}
         <span class="spacer"></span>
         {user && <span class="topbar-user" title={user.email}>{user.email}</span>}
-        <button class="btn btn-ghost btn-icon btn-sm theme-toggle" type="button" data-theme-toggle data-key="t" aria-label="Theme: system (t)" data-mode="system"></button>
+        {appearance && <IconAction name="palette" label="Appearance (t)" data-sheet-open="appearance" data-key="t" />}
       </header>
+      {band}
       <main class={cx('page', wide && 'wide')}>
         {nav && <Tabs items={nav} />}
         {children}
       </main>
+      {appearance && (
+        <Sheet id="appearance" title="Appearance">
+          <AppearancePicker />
+        </Sheet>
+      )}
       <div class="toasts" data-toasts aria-live="polite"></div>
     </body>
   </html>
+);
+
+/** A header field in the palette's band colors, for the page's name and its one-line state. Pass it to `<Shell band={…}>`. */
+export const Band: FC<{ title: string; kicker?: Child; meta?: Child; actions?: Child; wide?: boolean }> = ({ title, kicker, meta, actions, wide }) => (
+  <div class="band">
+    <div class={cx('band-inner', wide && 'wide')}>
+      <div>
+        {kicker && <div class="band-kicker">{kicker}</div>}
+        <h1>{title}</h1>
+        {meta && <div class="band-meta">{meta}</div>}
+      </div>
+      {actions && <div class="band-actions">{actions}</div>}
+    </div>
+  </div>
 );
 
 export const PageHead: FC<{ title: string; subtitle?: Child; actions?: Child }> = ({ title, subtitle, actions }) => (
@@ -139,26 +169,55 @@ export const Field: FC<PropsWithChildren<{ label: string; for: string; hint?: st
 
 export const List: FC<PropsWithChildren> = ({ children }) => <ul class="list">{children}</ul>;
 
-export const ListRow: FC<{ title: Child; meta?: Child; trailing?: Child; href?: string }> = ({ title, meta, trailing, href }) => {
+/**
+ * One ledger row. `leading` takes selection or completion (an `IconAction` with `pressed`), `aside` a short
+ * mono fact (a time, an amount), `trailing` the row's own actions. `current` marks the selected row.
+ */
+export const ListRow: FC<{ title: Child; meta?: Child; leading?: Child; aside?: Child; trailing?: Child; href?: string; current?: boolean }> = ({
+  title,
+  meta,
+  leading,
+  aside,
+  trailing,
+  href,
+  current,
+}) => {
   const body = (
     <>
+      {leading && <div class="list-lead">{leading}</div>}
       <div class="list-main">
         <div class="list-title">{title}</div>
         {meta && <div class="list-meta">{meta}</div>}
       </div>
+      {aside && <div class="list-aside">{aside}</div>}
       {trailing}
     </>
   );
+  const aria = current ? 'true' : undefined;
   return href ? (
     <li>
-      <a class="list-row" href={href}>
+      <a class="list-row" href={href} aria-current={aria}>
         {body}
       </a>
     </li>
   ) : (
-    <li class="list-row">{body}</li>
+    <li class="list-row" aria-current={aria}>
+      {body}
+    </li>
   );
 };
+
+/** A heading, its quiet count and optional actions over a `<List>`. Omit what the heading already says from the rows. */
+export const ListGroup: FC<PropsWithChildren<{ title: string; count?: number | string; actions?: Child }>> = ({ title, count, actions, children }) => (
+  <section class="group">
+    <div class="group-head">
+      <h2>{title}</h2>
+      {count !== undefined && <span class="group-count">{count}</span>}
+      {actions}
+    </div>
+    {children}
+  </section>
+);
 
 export const Card: FC<PropsWithChildren<Cls & { href?: string; title?: string }>> = ({ href, title, class: cls, children }) => {
   const inner = (
@@ -181,9 +240,7 @@ export const Sheet: FC<PropsWithChildren<{ id: string; title: string }>> = ({ id
   <dialog class="sheet" id={id} aria-label={title}>
     <div class="sheet-head">
       <h3>{title}</h3>
-      <button class="btn btn-ghost btn-icon btn-sm" type="button" data-sheet-close aria-label="Close">
-        ✕
-      </button>
+      <IconAction name="close" label="Close" data-sheet-close="" />
     </div>
     <div class="sheet-body">{children}</div>
   </dialog>
@@ -195,6 +252,44 @@ export const Toast: FC<PropsWithChildren<{ tone?: 'ok' | 'danger' }>> = ({ tone,
     {children}
   </div>
 );
+
+/**
+ * The view's next action, fixed to the bottom edge in thumb reach and above the keyboard. Put 2–4 `BarAction`s
+ * in it, or a form (an input and a submit `BarAction`) for capture. Change it per view; every action has a caption.
+ */
+export const ActionBar: FC<PropsWithChildren<{ label: string }>> = ({ label, children }) => (
+  <div class="actionbar" role="group" aria-label={label}>
+    <div class="actionbar-inner">{children}</div>
+  </div>
+);
+
+/** An icon over a caption. `primary` is the filled one: icon beside caption, wider. A link when `href` is given. */
+export const BarAction: FC<{
+  name: Glyph;
+  label: string;
+  primary?: boolean;
+  current?: boolean;
+  href?: string;
+  type?: 'button' | 'submit';
+  [attr: `data-${string}`]: string | undefined;
+}> = ({ name, label, primary, current, href, type = 'button', ...rest }) => {
+  const cls = cx('bar-action', primary && 'bar-action-primary');
+  const body = (
+    <>
+      <Icon name={name} size={primary ? 22 : 20} />
+      <span>{label}</span>
+    </>
+  );
+  return href ? (
+    <a class={cls} href={href} aria-current={current ? 'page' : undefined} {...rest}>
+      {body}
+    </a>
+  ) : (
+    <button class={cls} type={type} {...rest}>
+      {body}
+    </button>
+  );
+};
 
 export const EmptyState: FC<PropsWithChildren<{ title: string }>> = ({ title, children }) => (
   <div class="empty">
