@@ -212,7 +212,7 @@ export const ListRow: FC<{ title: Child; meta?: Child; leading?: Child; aside?: 
       </a>
     </li>
   ) : (
-    <li class="list-row" aria-current={aria}>
+    <li class="list-row" aria-current={split ? undefined : aria}>
       {body}
     </li>
   );

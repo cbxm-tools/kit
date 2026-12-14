@@ -1121,20 +1121,22 @@ kbd,
   color: var(--on-band);
   text-decoration: underline;
 }
-.topbar-band .icon-action,
-.band .icon-action {
-  color: var(--on-band);
+:is(.topbar-band, .band) :is(.btn, .icon-action) {
+  --text: var(--on-band);
+  --text-2: var(--on-band);
+  --field-border: color-mix(in srgb, var(--on-band) 65%, transparent);
+  --hover: color-mix(in srgb, var(--on-band) 14%, transparent);
+  --accent: var(--on-band);
+  --accent-strong: color-mix(in srgb, var(--on-band) 92%, var(--band));
+  --accent-fg: var(--band);
+  --accent-soft: var(--hover);
 }
-.topbar-band .icon-action:hover,
-.band .icon-action:hover {
-  color: var(--on-band);
-  background: color-mix(in srgb, var(--on-band) 14%, transparent);
+:is(.topbar-band, .band) :is(.btn-danger, .icon-action-danger) {
+  color: var(--danger);
+  background: var(--bg);
 }
-
-.topbar-band .icon-action-primary,
-.band .icon-action-primary {
-  background: var(--on-band);
-  color: var(--band);
+:is(.topbar-band, .band) :is(.btn-danger, .icon-action-danger):hover {
+  background: color-mix(in srgb, var(--danger) 6%, var(--bg));
 }
 
 /* Groups: a heading with its count, a solid rule under it, dashed rules between peers. */
@@ -1176,7 +1178,8 @@ kbd,
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
-.list-row[aria-current='true'] {
+.list-row[aria-current='true'],
+.list-row:has(> a.list-main[aria-current='true']) {
   background: var(--selected);
   box-shadow: inset 3px 0 0 var(--accent);
 }
