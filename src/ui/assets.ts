@@ -15,6 +15,10 @@ function hashed(name: string, type: string): Asset {
   return { path, type, version: Bun.hash(readFileSync(path)).toString(36) };
 }
 
+function local(name: string, type: string): Asset {
+  return { path: dir(name), type, version: null };
+}
+
 function font(specifier: string): Asset {
   return { path: fileURLToPath(import.meta.resolve(specifier)), type: 'font/woff2', version: null };
 }
@@ -22,6 +26,8 @@ function font(specifier: string): Asset {
 export const ASSETS: Record<string, Asset> = {
   'ui.css': hashed('ui.css', 'text/css; charset=utf-8'),
   'ui.js': hashed('ui.js', 'text/javascript; charset=utf-8'),
+  'source-serif-4.woff2': local('source-serif-4.woff2', 'font/woff2'),
+  'source-serif-4-italic.woff2': local('source-serif-4-italic.woff2', 'font/woff2'),
   'plex-sans.woff2': font('@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2'),
   'plex-sans-italic.woff2': font('@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-italic.woff2'),
   'plex-mono-400.woff2': font('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2'),

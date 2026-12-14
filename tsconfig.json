@@ -28,6 +28,7 @@
     "src",
     "test",
     "bin",
-    "template"
+    "template",
+    "examples"
   ]
 }

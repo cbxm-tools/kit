@@ -4,7 +4,7 @@ The shared kit every cbxm.tools tool is built on: the app factory (Access JWT au
 
 ## Versions
 
-Tools depend on `github:cbxm-tools/kit#vX.Y.Z`. To release: bump `version` in `package.json`, merge, then tag `main` `vX.Y.Z` and push the tag. Never move or delete a tag a tool may pin. A tool picks up a release when its own `package.json` is bumped, so a kit change never redeploys anything by itself. Breaking changes bump the minor version while we are on 0.x; say what a tool has to change in the tag's release notes.
+Tools depend on `github:cbxm-tools/kit#vX.Y.Z`. To release: bump `version` in `package.json`, merge, then tag `main` `vX.Y.Z` and push the tag. Never move or delete a tag a tool may pin. A tool picks up a release when its own `package.json` is bumped, so a kit change never redeploys anything by itself. Breaking changes bump the minor version while we are on 0.x (0.4.0 changed the look: serif headings, 44px controls, palettes; the API is unchanged); say what a tool has to change in the tag's release notes.
 
 ## New tool
 
@@ -33,6 +33,7 @@ From a kit checkout the same thing is `bun run new -- <name> …`. `--android` a
 - **Hosts.** A tool is `<slug>.cbxm.tools` unless the launcher's `tools.json` entry has `host` (push is `push.cbxm.io`); such a host must be added to the same Access application by hand (the launcher's runbook).
 - **Config** comes from the shared `.env` on lynx (`~/apps/cbxm-tools/.env`; the launcher repo's `.env.example` documents it): `AUTH_MODE`, `CF_ACCESS_AUD`, `CF_ACCESS_TEAM`, `SERVICE_TOKENS`, `SENTRY_DSN`, `INTERNAL_SECRET`, `FEEDBACK_GITHUB_TOKEN`. Anything new a tool needs goes in that `.env.example` too.
 - **PWA.** Pass `title` to `createApp`; the kit serves the manifest and a monogram icon and the `Shell` links them.
+- **Design.** Web UI is the notebook design system: read `DESIGN.md` before writing markup or CSS (principles, palettes, components, density, illustration). Style only with kit classes and tokens (`--bg`, `--text`, `--accent`, …), never a hard-coded color. `Shell palette="olive"` sets a tool's default palette; the user's own palette and appearance choice wins. `bun run example` serves the living example (`examples/field-guide/`, not in the package). The Android kit carries the same palettes.
 
 ## Testing
 
