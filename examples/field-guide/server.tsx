@@ -10,9 +10,9 @@ const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
 
 // A typical pattern for northern temperate climates; it shifts with latitude and altitude.
 const SEASON = [
-  { label: 'Flowers', note: 'Apr–Jun peak', spans: [{ from: 3, to: 6 }, { from: 6, to: 10, kind: 'partial' as const }] },
-  { label: 'Young leaves', note: 'Mar–May', spans: [{ from: 2, to: 5, tone: 'ok' as const }, { from: 8, to: 11, tone: 'ok' as const, kind: 'partial' as const }] },
-  { label: 'Seed heads', note: 'May–Oct', spans: [{ from: 4, to: 7, tone: 'ink' as const }, { from: 7, to: 10, tone: 'ink' as const, kind: 'partial' as const }] },
+  { label: 'Flowers', note: 'Apr–Jun peak', spans: [{ from: 3, to: 6, label: 'peak' }, { from: 6, to: 10, label: 'occasional', kind: 'partial' as const }] },
+  { label: 'Young leaves', note: 'Mar–May', spans: [{ from: 2, to: 5, label: 'peak', tone: 'ok' as const }, { from: 8, to: 11, tone: 'ok' as const, label: 'occasional', kind: 'partial' as const }] },
+  { label: 'Seed heads', note: 'May–Oct', spans: [{ from: 4, to: 7, label: 'peak', tone: 'ink' as const }, { from: 7, to: 10, tone: 'ink' as const, label: 'occasional', kind: 'partial' as const }] },
   { label: 'Roots', note: 'Sep–Nov', spans: [{ from: 8, to: 11, tone: 'warn' as const }] },
 ];
 
@@ -82,7 +82,7 @@ app.get('/', (c) => {
       tool="Field guide"
       user={user}
       palette="olive"
-      band={<Band kicker="Asteraceae · Example page" title="Common dandelion" meta={<i>Taraxacum officinale</i>} actions={<IconAction name="star" label="Mark as seen" />} />}
+      band={<Band kicker="Asteraceae · Example page" title="Common dandelion" meta={<i>Taraxacum officinale</i>} actions={<IconAction name="calendar" label="Jump to season" href="#season" />} />}
     >
       <ListGroup title="Plate" count={`${NOTES.length} notes`}>
         <div id="plate">

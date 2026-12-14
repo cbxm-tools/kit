@@ -76,7 +76,11 @@
       r.checked = r.value === mode;
     });
     document.querySelectorAll('[data-appearance-reset]').forEach(function (b) {
-      b.disabled = !savedPalette() && mode === 'system';
+      var atDefault = !savedPalette() && mode === 'system';
+      if (atDefault && document.activeElement === b) {
+        b.form.querySelector('input[name="appearance"]:checked')?.focus();
+      }
+      b.disabled = atDefault;
     });
   }
 
@@ -187,11 +191,13 @@
       var on = b.getAttribute('data-note-button') === id && !(toggle && b.getAttribute('aria-expanded') === 'true');
       b.setAttribute('aria-expanded', on ? 'true' : 'false');
     });
+    var selected = figure.querySelector('[data-note-button][aria-expanded="true"]');
     figure.querySelectorAll('[data-note-pin]').forEach(function (p) {
-      var open = figure.querySelector('[data-note-button="' + p.getAttribute('data-note-pin') + '"][aria-expanded="true"]');
+      var open = selected?.getAttribute('data-note-button') === p.getAttribute('data-note-pin');
       if (open) p.setAttribute('data-active', '');
       else p.removeAttribute('data-active');
     });
+    return selected;
   }
   document.addEventListener('click', function (e) {
     var hit = e.target.closest ? e.target.closest('[data-note-button],[data-note-pin]') : null;
@@ -199,7 +205,8 @@
     var figure = hit.closest('[data-annotated]');
     if (!figure) return;
     var pin = hit.hasAttribute('data-note-pin');
-    selectNote(figure, hit.getAttribute(pin ? 'data-note-pin' : 'data-note-button'), !pin);
+    var selected = selectNote(figure, hit.getAttribute(pin ? 'data-note-pin' : 'data-note-button'), !pin);
+    if (pin) selected?.parentElement.scrollIntoView({ block: 'nearest' });
   });
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('[data-annotated]').forEach(function (f) {

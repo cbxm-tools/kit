@@ -3,6 +3,8 @@ import type { Child, FC, PropsWithChildren } from 'hono/jsx';
 export interface RangeSpan {
   /** Start on the axis, in ticks: 0 is the left edge of the first tick, 3.5 the middle of the fourth. */
   from: number;
+  /** Spoken meaning of the shape or tone, such as "peak" or "occasional". */
+  label?: string;
   /** End on the axis. Smaller than `from` means the span wraps past the end (Nov–Feb on a year). */
   to: number;
   tone?: 'accent' | 'ok' | 'warn' | 'danger' | 'ink';
@@ -26,7 +28,8 @@ const BAR: Record<NonNullable<RangeSpan['kind']>, [number, number]> = {
 function spanText(span: RangeSpan, names: string[]): string {
   const first = names[Math.min(Math.floor(span.from), names.length - 1)];
   const last = names[Math.min(Math.max(Math.ceil(span.to) - 1, 0), names.length - 1)];
-  return first === last ? first! : `${first} to ${last}`;
+  const range = first === last ? first! : `${first} to ${last}`;
+  return span.label ? `${range} (${span.label})` : range;
 }
 
 /**

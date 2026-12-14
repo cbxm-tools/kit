@@ -110,7 +110,7 @@
 }
 
 /* Roles derived from the five palette colors. Ink tints are mixed toward the background so every
-   palette gets the same contrast: --text-2 ≥ 6:1 and --text-3 ≥ 4.5:1 on the background and inset. */
+   palette gets the same contrast: --text-2 and --text-3 ≥ 4.5:1 on the background and inset. */
 :root,
 [data-palette] {
   --bg: var(--pal-bg);
@@ -259,8 +259,7 @@ html {
 .topbar-band .crumb,
 .topbar-band .crumb:hover,
 .topbar-band .crumb-sep,
-.topbar-band .topbar-user,
-.topbar-band .icon-action {
+.topbar-band .topbar-user {
   color: var(--on-band);
 }
 .topbar-band .brand-mark {
@@ -590,6 +589,13 @@ a.card:hover {
 .list > li + li {
   border-top: 1px dashed var(--border-strong);
 }
+a.list-main {
+  display: grid;
+  align-content: center;
+  min-height: 44px;
+  color: inherit;
+}
+a.list-main:hover,
 a.list-row:hover {
   background: var(--hover);
   color: inherit;
@@ -1107,11 +1113,28 @@ kbd,
   gap: 4px;
   margin-right: -10px;
 }
+.topbar-band :focus-visible,
+.band :focus-visible {
+  outline-color: var(--on-band);
+}
+.band a:not(.icon-action):not(.btn) {
+  color: var(--on-band);
+  text-decoration: underline;
+}
+.topbar-band .icon-action,
 .band .icon-action {
   color: var(--on-band);
 }
+.topbar-band .icon-action:hover,
 .band .icon-action:hover {
+  color: var(--on-band);
   background: color-mix(in srgb, var(--on-band) 14%, transparent);
+}
+
+.topbar-band .icon-action-primary,
+.band .icon-action-primary {
+  background: var(--on-band);
+  color: var(--band);
 }
 
 /* Groups: a heading with its count, a solid rule under it, dashed rules between peers. */

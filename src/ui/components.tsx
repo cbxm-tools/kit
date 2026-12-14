@@ -65,7 +65,7 @@ export const Shell: FC<
         )}
         <span class="spacer"></span>
         {user && <span class="topbar-user" title={user.email}>{user.email}</span>}
-        {appearance && <IconAction name="palette" label="Appearance (t)" data-sheet-open="appearance" data-key="t" />}
+        {appearance && <IconAction name="palette" label="Appearance (t)" aria-haspopup="dialog" data-sheet-open="cbxm-appearance" data-key="t" />}
       </header>
       {band}
       <main class={cx('page', wide && 'wide')}>
@@ -73,7 +73,7 @@ export const Shell: FC<
         {children}
       </main>
       {appearance && (
-        <Sheet id="appearance" title="Appearance">
+        <Sheet id="cbxm-appearance" title="Appearance">
           <AppearancePicker />
         </Sheet>
       )}
@@ -184,19 +184,28 @@ export const ListRow: FC<{ title: Child; meta?: Child; leading?: Child; aside?: 
   href,
   current,
 }) => {
+  const aria = current ? 'true' : undefined;
+  // Keep sibling actions outside the link. Plain linked rows retain their full-width target.
+  const split = href && (leading || trailing || aside);
+  const content = (
+    <>
+      <div class="list-title">{title}</div>
+      {meta && <div class="list-meta">{meta}</div>}
+    </>
+  );
   const body = (
     <>
       {leading && <div class="list-lead">{leading}</div>}
-      <div class="list-main">
-        <div class="list-title">{title}</div>
-        {meta && <div class="list-meta">{meta}</div>}
-      </div>
+      {split ? (
+        <a class="list-main" href={href} aria-current={aria}>{content}</a>
+      ) : (
+        <div class="list-main">{content}</div>
+      )}
       {aside && <div class="list-aside">{aside}</div>}
       {trailing}
     </>
   );
-  const aria = current ? 'true' : undefined;
-  return href ? (
+  return href && !split ? (
     <li>
       <a class="list-row" href={href} aria-current={aria}>
         {body}

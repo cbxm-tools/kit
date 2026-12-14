@@ -23,7 +23,7 @@ See it running: `bun run example` serves a field-guide page at <http://localhost
 
 ## Palettes and appearance
 
-Palette and appearance are two independent choices, each remembered in the browser and applied before first paint (`ui.js` runs blocking in `<head>`).
+Palette and appearance are two independent choices, each remembered per tool (browser origin) and applied before first paint (`ui.js` runs blocking in `<head>`).
 
 | palette | character |
 |---|---|
@@ -103,7 +103,11 @@ No inline styles, scripts or event handlers. Style with kit classes; per-instanc
 
 ## Migrating from 0.3
 
-- Nothing breaks. `Button`, `List`, `ListRow`, `Card`, `Sheet`, `Stat`, `Tabs`, `Table`, class names and tokens are unchanged.
+- Palette styles use CSS `light-dark()`. Target browsers with that feature.
+- With `ListRow href`, keep title and metadata non-interactive. Put independent controls in leading or trailing slots.
+- When a span’s shape or tone carries meaning, give it a spoken `label`, such as “peak” or “occasional”.
+
+- Existing component names and props remain available. `Button`, `List`, `ListRow`, `Card`, `Sheet`, `Stat`, `Tabs`, `Table`, class names and tokens are unchanged.
 - Look changes you get for free: serif headings and row titles, 44px buttons and inputs, accent-filled `variant="primary"` (it was solid ink), new dark values, the Appearance button in the top bar in place of the theme cycle (`t` now opens it).
 - Anything hard-coded to the old colors (`#b14f25`, `#f3eee4`, `#1b1916`) should move to tokens.
 - `data-theme-toggle` buttons you render yourself still cycle system → opposite → current scheme.
