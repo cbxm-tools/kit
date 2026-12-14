@@ -1186,6 +1186,13 @@ kbd,
   gap: 8px;
   min-width: 0;
 }
+.actionbar-inner > form .input {
+  flex: 1;
+}
+.actionbar-inner > form .bar-action {
+  flex: none;
+  min-width: 96px;
+}
 .bar-action {
   display: flex;
   flex: 1;

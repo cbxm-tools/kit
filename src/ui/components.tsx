@@ -140,6 +140,8 @@ type InputProps = Cls & {
   autofocus?: boolean;
   autocomplete?: string;
   maxlength?: number;
+  /** For an input with no visible label (a capture field in an `ActionBar`). */
+  'aria-label'?: string;
   [attr: `data-${string}`]: string | undefined;
 };
 

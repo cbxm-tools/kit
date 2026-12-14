@@ -11,6 +11,8 @@ const paths = {
   menu: 'M4 6H20 M4 12H20 M4 18H20',
   folder: 'M3 5H10L12 8H21V19H3Z',
   check: 'M5 12L10 17L20 6',
+  circle: 'M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12',
+  'circle-check': 'M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12 M8 12L11 15L16 9',
   search: 'M17 10.5A6.5 6.5 0 1 1 4 10.5A6.5 6.5 0 1 1 17 10.5 M16 16L21 21',
   more: 'M5 12H5.6 M11.7 12H12.3 M18.4 12H19',
   add: 'M5 12H19 M12 5V19',

@@ -1,6 +1,6 @@
 {
   "name": "@cbxm-tools/kit",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "The shared kit for cbxm.tools: Access auth, per-user SQLite, actions as web + MCP + JSON API, the notebook design system.",
@@ -12,9 +12,10 @@
   "bin": {
     "cbxm-tools-new": "./bin/new.ts"
   },
-  "files": ["src", "assets", "bin", "template"],
+  "files": ["src", "assets", "bin", "template", "DESIGN.md"],
   "scripts": {
     "new": "bun bin/new.ts",
+    "example": "AUTH_MODE=dev DATA_DIR=/tmp/cbxm-kit-example bun examples/field-guide/server.tsx",
     "test": "bun test",
     "typecheck": "tsc --noEmit"
   },
